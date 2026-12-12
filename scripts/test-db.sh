@@ -34,6 +34,7 @@ run_dir() {
   done
 }
 
+echo "→ simulação do Supabase (só local)"; run_dir "$ROOT/db/local"
 echo "→ migrações"; run_dir "$ROOT/db/migrations"
 echo "→ dados iniciais"; run_dir "$ROOT/db/seed"
 

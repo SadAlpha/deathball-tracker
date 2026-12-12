@@ -2,7 +2,9 @@
 -- Tolera acentos, maiúsculas, erros de digitação e palavras parciais.
 create or replace function search_items(q text, max_results int default 10)
 returns table (item_id bigint, slug text, matched_name text, lang text, score real)
-language sql stable as $$
+language sql stable
+set search_path = public, extensions
+as $$
   with input as (select f_norm(coalesce(q, '')) as qn),
   scored as (
     select n.item_id, n.name, n.lang,
@@ -30,9 +32,28 @@ language sql stable as $$
   limit greatest(max_results, 1)
 $$;
 
+-- ---------------------------------------------------------------- contribuidor do login atual
+-- No Supabase, auth.uid() é o usuário logado. Sem login (testes, importações), devolve NULL.
+create or replace function current_contributor() returns bigint
+language plpgsql security definer set search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_id  bigint;
+begin
+  if v_uid is null then return null; end if;
+  select id into v_id from contributor where auth_user_id = v_uid;
+  if v_id is null then
+    insert into contributor (auth_user_id, display_name)
+    values (v_uid, coalesce(nullif(split_part(auth.jwt()->>'email', '@', 1), ''), 'Contribuidor'))
+    on conflict (auth_user_id) do update set auth_user_id = excluded.auth_user_id
+    returning id into v_id;
+  end if;
+  return v_id;
+end $$;
+
 -- ---------------------------------------------------------------- vendedores e servidores
 create or replace function resolve_seller(p jsonb) returns bigint
-language plpgsql as $$
+language plpgsql security definer set search_path = public as $$
 declare
   v_id bigint;
   v_rid bigint := nullif(p->>'roblox_user_id', '')::bigint;
@@ -69,7 +90,7 @@ begin
 end $$;
 
 create or replace function resolve_server(p_code text, p_players int, p_capacity int, p_at timestamptz)
-returns bigint language plpgsql as $$
+returns bigint language plpgsql security definer set search_path = public as $$
 declare v_id bigint;
 begin
   if nullif(btrim(p_code), '') is null then return null; end if;
@@ -94,7 +115,7 @@ end $$;
 -- Regra de duplicados: N anúncios idênticos no MESMO print = N anúncios.
 -- Em prints diferentes, um anúncio idêntico é o MESMO anúncio, até que apareçam mais cópias juntas.
 create or replace function record_capture(p_capture jsonb, p_listings jsonb)
-returns bigint language plpgsql as $$
+returns bigint language plpgsql security definer set search_path = public, extensions as $$
 declare
   v_cap      bigint;
   v_at       timestamptz := coalesce((p_capture->>'captured_at')::timestamptz, now());
@@ -113,7 +134,8 @@ begin
   end if;
 
   insert into capture (contributor_id, captured_at, source, screen, shop_reopened, screenshot_path, notes)
-  values ((p_capture->>'contributor_id')::bigint, v_at, p_capture->>'source', p_capture->>'screen',
+  -- Com login, o contribuidor vem do login; um contributor_id enviado pelo app é ignorado.
+  values (coalesce(current_contributor(), (p_capture->>'contributor_id')::bigint), v_at, p_capture->>'source', p_capture->>'screen',
           v_reopen, p_capture->>'screenshot_path', p_capture->>'notes')
   returning id into v_cap;
 

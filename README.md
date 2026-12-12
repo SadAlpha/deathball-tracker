@@ -14,7 +14,8 @@ Os dados entram por formulário ou por print enviado e confirmado por uma pessoa
 | `db/seed` | Tabelas de apoio e catálogo inicial (itens vistos nos vídeos de 12/12/2026) |
 | `db/tests` | Testes do banco: regras do anúncio, duplicados, disponibilidade, busca |
 | `packages/core` | Lógica em TypeScript: números do jogo ("38.99M"), lotes, variantes, notas da vitrine |
-| `scripts` | Scripts de apoio (ex.: banco temporário para testes) |
+| `db/local` | Simulação do Supabase usada só nos testes locais |
+| `scripts` | Scripts de apoio: banco temporário para testes, arquivo único de instalação (`build-deploy.sh`) |
 
 ## Rodar os testes
 

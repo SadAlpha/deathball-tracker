@@ -5,13 +5,15 @@
 --   * RAP e "Existir" são estatísticas do jogo e ficam em item_stat_observation,
 --     nunca junto do preço de um anúncio.
 
-create extension if not exists unaccent;
-create extension if not exists pg_trgm;
+-- No Supabase as extensões ficam no esquema "extensions"; fazemos igual no ambiente local.
+create schema if not exists extensions;
+create extension if not exists unaccent with schema extensions;
+create extension if not exists pg_trgm with schema extensions;
 
 -- unaccent() não é IMMUTABLE; este wrapper permite usá-lo em colunas geradas e índices.
-create or replace function f_norm(t text) returns text
+create or replace function public.f_norm(t text) returns text
 language sql immutable parallel safe strict as $$
-  select regexp_replace(lower(public.unaccent('public.unaccent'::regdictionary, t)), '\s+', ' ', 'g')
+  select regexp_replace(lower(extensions.unaccent('extensions.unaccent'::regdictionary, t)), '\s+', ' ', 'g')
 $$;
 
 -- ---------------------------------------------------------------- tabelas de apoio
@@ -56,7 +58,7 @@ create table item_name (
   name_norm  text   generated always as (f_norm(name)) stored,
   unique (item_id, lang, name)
 );
-create index item_name_trgm on item_name using gin (name_norm gin_trgm_ops);
+create index item_name_trgm on item_name using gin (name_norm extensions.gin_trgm_ops);
 create index item_name_item on item_name (item_id);
 
 create table attachment (
