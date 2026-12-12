@@ -13,8 +13,8 @@ jobs:
   test:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -39,8 +39,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -48,8 +48,8 @@ jobs:
       - name: Build
         env:
           # Endereço e chave PÚBLICA do Supabase. Podem ficar no código: o acesso é controlado pelas regras do banco.
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_URL: https://pfrkqhisqnqeeguiawau.supabase.co
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_OLnOnCU8xhJF8HvBvz8WJw__lkLCNlo
         run: npm --workspace packages/web run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
